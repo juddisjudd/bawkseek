@@ -28,6 +28,7 @@ pub struct Config {
     pub upnp: bool,
     pub download_limit: u64,
     pub check_updates: bool,
+    pub close_to_tray: bool,
     pub library_sort: Sort,
 }
 
@@ -49,6 +50,7 @@ impl Default for Config {
             upnp: true,
             download_limit: 0,
             check_updates: true,
+            close_to_tray: false,
             library_sort: Sort::Artist,
         }
     }

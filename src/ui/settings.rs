@@ -67,6 +67,7 @@ pub enum SettingsEvent {
     DownloadLimit(u64),
     ChangePassword(String),
     CheckUpdates(bool),
+    CloseToTray(bool),
     Logout,
 }
 
@@ -79,6 +80,7 @@ pub struct SettingsView {
     mode: Mode,
     away: bool,
     upnp: bool,
+    close_to_tray: bool,
     download_dir: Entity<InputState>,
     listen_port: Entity<InputState>,
     download_limit: Entity<InputState>,
@@ -136,6 +138,7 @@ impl SettingsView {
             mode: config.mode,
             away: false,
             upnp: config.upnp,
+            close_to_tray: config.close_to_tray,
             download_dir,
             listen_port,
             download_limit,
@@ -580,6 +583,20 @@ impl SettingsView {
             format!("set by {label}. pick one to go back to bawk.").into()
         };
         panel("appearance", p)
+            .when(cfg!(windows), |this| {
+                this.child(field(
+                    "keep running in the tray",
+                    "closing the window hides bawkseek in the system tray, so transfers and chat keep going. right-click the tray icon to quit.",
+                    Switch::new("close-to-tray")
+                        .checked(self.close_to_tray)
+                        .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                            this.close_to_tray = *checked;
+                            cx.emit(SettingsEvent::CloseToTray(*checked));
+                            cx.notify();
+                        })),
+                    p,
+                ))
+            })
             .child(field(
                 "app theme",
                 theme_hint,

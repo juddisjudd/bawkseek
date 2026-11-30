@@ -242,9 +242,12 @@ fn swap(exe: &Path, fresh: &Path) -> Result<(), String> {
     Ok(())
 }
 
+pub const RELAUNCH_FLAG: &str = "--relaunched";
+
 /// Starts the freshly installed version; the caller quits this one.
 pub fn relaunch(exe: &Path) -> Result<(), String> {
     Command::new(exe)
+        .arg(RELAUNCH_FLAG)
         .spawn()
         .map(|_| ())
         .map_err(|err| format!("could not start the new version: {err}"))

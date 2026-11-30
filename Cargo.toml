@@ -26,7 +26,11 @@ ureq = { version = "3", features = ["json"] }
 sha2 = "0.11"
 
 [target.'cfg(windows)'.dependencies]
+async-channel = "2.5.0"
 keyring = { version = "3", features = ["windows-native"] }
+raw-window-handle = "0.6.2"
+tray-icon = { version = "0.26.1", default-features = false }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 zip = { version = "8.6.0", default-features = false, features = ["deflate"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]

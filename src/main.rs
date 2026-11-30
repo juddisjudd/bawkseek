@@ -5,10 +5,14 @@ mod audio;
 mod chats;
 mod config;
 mod format;
+#[cfg(windows)]
+mod instance;
 mod library;
 mod logging;
 mod net;
 mod theme;
+#[cfg(windows)]
+mod tray;
 mod ui;
 mod updater;
 
@@ -17,6 +21,10 @@ use gpui_kit::*;
 
 fn main() {
     logging::init();
+    #[cfg(windows)]
+    if !instance::claim() {
+        return;
+    }
     #[cfg(windows)]
     updater::clean_up();
     application().with_assets(assets::AppAssets).run(|cx| {

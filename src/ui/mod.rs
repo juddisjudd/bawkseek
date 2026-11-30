@@ -87,6 +87,8 @@ pub struct Workspace {
     updates: Entity<Updates>,
     focus: FocusHandle,
     finished_downloads: usize,
+    #[cfg(windows)]
+    tray: Option<crate::tray::Tray>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -193,11 +195,56 @@ impl Workspace {
             settings,
             library,
             playback,
+            #[cfg(windows)]
+            tray: None,
             _subscriptions: subscriptions,
         };
         this.sync_social(cx);
+        #[cfg(windows)]
+        this.watch_desktop(window, cx);
         this.auto_login(cx);
         this
+    }
+
+    #[cfg(windows)]
+    fn watch_desktop(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use crate::tray::{self, TrayAction};
+
+        let (actions, picked) = async_channel::unbounded();
+        let woken = actions.clone();
+        crate::instance::on_wake(move || {
+            let _ = woken.try_send(TrayAction::Show);
+        });
+        tray::listen(actions);
+        cx.spawn_in(window, async move |this, cx| {
+            while let Ok(action) = picked.recv().await {
+                let handled = this.update_in(cx, |_, window, cx| match action {
+                    TrayAction::Show => tray::show(window),
+                    TrayAction::Quit => cx.quit(),
+                });
+                if handled.is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
+
+        let this = cx.weak_entity();
+        window.on_window_should_close(cx, move |window, cx| {
+            let to_tray = this
+                .read_with(cx, |this, _| this.tray.is_some())
+                .unwrap_or(false);
+            if to_tray {
+                tray::hide(window);
+            }
+            !to_tray
+        });
+        self.set_tray(self.config.close_to_tray);
+    }
+
+    #[cfg(windows)]
+    fn set_tray(&mut self, on: bool) {
+        self.tray = if on { crate::tray::Tray::new() } else { None };
     }
 
     fn auto_login(&mut self, cx: &mut Context<Self>) {
@@ -343,6 +390,11 @@ impl Workspace {
                 }
             }
             SettingsEvent::CheckUpdates(on) => self.config.check_updates = *on,
+            SettingsEvent::CloseToTray(on) => {
+                self.config.close_to_tray = *on;
+                #[cfg(windows)]
+                self.set_tray(*on);
+            }
             SettingsEvent::Logout => {
                 config::forget_password(&self.config.username);
                 self.session.update(cx, |session, cx| session.logout(cx));
